@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
-import { playBlipDustSound } from '../utils/blipAudio';
+import { playBlipDustSound, primeBlipAudio } from '../utils/blipAudio';
 
 interface IntroCurtainProps {
   visible: boolean;
@@ -94,6 +94,7 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ visible, onEnter }) 
     if (visible) {
       setPhase('idle');
       dustingStartedRef.current = false;
+      primeBlipAudio();
     }
   }, [visible]);
 
@@ -432,6 +433,7 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ visible, onEnter }) 
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            primeBlipAudio();
             setMuted((m) => !m);
           }}
           aria-label={muted ? 'Unmute dusting sound' : 'Mute dusting sound'}
