@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motio
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { INFINITY_SAGA_PROJECTS, INFINITY_STONES } from '../data';
 import { InfinityStone, ProjectEntry } from '../types';
+import { PosterImage } from './PosterImage';
 
 interface InfinitySagaSectionProps {
   onSelectProject: (project: ProjectEntry) => void;
@@ -56,7 +57,7 @@ const InteractiveStoneStage: React.FC<{ stone: InfinityStone }> = ({ stone }) =>
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ perspective: 900 }}
-      className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#09090B] ring-1 ring-inset ring-black/20 flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
+      className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#09090B] ring-1 ring-inset ring-black/20 flex items-center justify-center select-none"
     >
       {/* Subtle physical light cast by the stone onto the dark chamber */}
       <motion.div
@@ -97,13 +98,14 @@ const InteractiveStoneStage: React.FC<{ stone: InfinityStone }> = ({ stone }) =>
           <img
             src={stone.image}
             alt={`${stone.name} official MCU appearance`}
-            className="w-full h-full object-cover scale-105"
+            className="w-full h-full object-contain p-2.5"
           />
         </motion.div>
       </motion.div>
 
       <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono-tech text-[9.5px] uppercase tracking-wider text-zinc-400 pointer-events-none">
-        <span>Move cursor to tilt</span>
+        <span className="hidden [@media(hover:hover)]:inline">Move cursor to tilt</span>
+        <span className="[@media(hover:hover)]:hidden">MCU Specimen</span>
         <span style={{ color: stone.hex }}>{stone.color}</span>
       </div>
     </div>
@@ -124,6 +126,7 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
 
   const filmstripRef = useRef<HTMLDivElement | null>(null);
   const filmstripPausedRef = useRef(false);
+  const filmstripVisibleRef = useRef(true);
   const filmstripDragRef = useRef({
     active: false,
     startX: 0,
@@ -234,6 +237,14 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
     let lastTs = performance.now();
     let floatPos = el.scrollLeft;
 
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        filmstripVisibleRef.current = entries[0]?.isIntersecting ?? false;
+      },
+      { rootMargin: '120px 0px' }
+    );
+    visibilityObserver.observe(el);
+
     const wrapIfNeeded = () => {
       const setW = el.scrollWidth / 3;
       if (setW <= 0) return;
@@ -250,7 +261,12 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
       const dt = Math.min(48, now - lastTs);
       lastTs = now;
 
-      if (!reduceMotion && !filmstripPausedRef.current && !filmstripDragRef.current.active) {
+      if (
+        !reduceMotion &&
+        filmstripVisibleRef.current &&
+        !filmstripPausedRef.current &&
+        !filmstripDragRef.current.active
+      ) {
         if (Math.abs(floatPos - el.scrollLeft) > 2) {
           floatPos = el.scrollLeft;
         }
@@ -272,6 +288,7 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      visibilityObserver.disconnect();
       cancelAnimationFrame(rafInit);
       cancelAnimationFrame(rafId);
       el.removeEventListener('scroll', onScroll);
@@ -403,44 +420,52 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
                 isDraggingFilmstrip ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             >
-              {infiniteReelCopies.map((copy) => (
-                <div key={copy} className="flex gap-3 pr-3 shrink-0">
-                  {INFINITY_SAGA_PROJECTS.map((film, idx) => {
-                    const num = idx + 1;
-                    return (
-                      <button
-                        key={`${film.id}-${copy}`}
-                        type="button"
-                        onClick={() => {
-                          if (filmstripDragRef.current.moved) {
-                            filmstripDragRef.current.moved = false;
-                            return;
-                          }
-                          onSelectProject(film);
-                        }}
-                        className="group relative w-[112px] sm:w-[132px] lg:w-[144px] shrink-0 aspect-[2/3] rounded-lg overflow-hidden bg-[#E7E2D7] ring-1 ring-inset ring-black/10 shadow-[0_6px_18px_rgba(20,20,19,0.08)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_14px_28px_rgba(20,20,19,0.18)] active:scale-[0.98] cursor-pointer"
-                        title={`#${String(num).padStart(2, '0')} ${film.title} (${film.year})`}
-                      >
-                        <img
-                          src={film.poster}
-                          alt={`${film.title} official poster`}
-                          loading="lazy"
-                          draggable={false}
-                          className="w-full h-full object-cover pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                        />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-left">
-                          <div className="font-mono-tech text-[9px] text-amber-300/90 tabular-nums">
-                            #{String(num).padStart(2, '0')} · {film.year}
+              {infiniteReelCopies.map((copy) => {
+                const isDuplicate = copy !== 1;
+                return (
+                  <div
+                    key={copy}
+                    aria-hidden={isDuplicate || undefined}
+                    className="flex gap-3 pr-3 shrink-0"
+                  >
+                    {INFINITY_SAGA_PROJECTS.map((film, idx) => {
+                      const num = idx + 1;
+                      return (
+                        <button
+                          key={`${film.id}-${copy}`}
+                          type="button"
+                          tabIndex={isDuplicate ? -1 : 0}
+                          onClick={() => {
+                            if (filmstripDragRef.current.moved) {
+                              filmstripDragRef.current.moved = false;
+                              return;
+                            }
+                            onSelectProject(film);
+                          }}
+                          className="group relative w-[112px] sm:w-[132px] lg:w-[144px] shrink-0 aspect-[2/3] rounded-lg overflow-hidden bg-[#E7E2D7] ring-1 ring-inset ring-black/10 shadow-[0_6px_18px_rgba(20,20,19,0.08)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_14px_28px_rgba(20,20,19,0.18)] active:scale-[0.98] cursor-pointer"
+                          title={`#${String(num).padStart(2, '0')} ${film.title} (${film.year})`}
+                        >
+                          <img
+                            src={film.poster}
+                            alt={isDuplicate ? '' : `${film.title} official poster`}
+                            loading="lazy"
+                            draggable={false}
+                            className="w-full h-full object-cover pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                          />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-left">
+                            <div className="font-mono-tech text-[9px] text-amber-300/90 tabular-nums">
+                              #{String(num).padStart(2, '0')} · {film.year}
+                            </div>
+                            <div className="text-[11px] font-medium text-white leading-tight line-clamp-2 mt-0.5">
+                              {film.title}
+                            </div>
                           </div>
-                          <div className="text-[11px] font-medium text-white leading-tight line-clamp-2 mt-0.5">
-                            {film.title}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -518,7 +543,7 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
               role="listbox"
               aria-label="The Six Infinity Stones"
               tabIndex={0}
-              className={`flex gap-4 overflow-x-auto no-scrollbar px-4 sm:px-6 lg:px-8 pt-2 pb-4 select-none focus:outline-none ${
+              className={`flex gap-4 overflow-x-auto no-scrollbar px-4 sm:px-6 lg:px-8 pt-2 pb-4 select-none rounded-2xl ${
                 isDraggingRail
                   ? 'cursor-grabbing snap-none'
                   : 'cursor-grab snap-x snap-mandatory scroll-smooth'
@@ -580,7 +605,7 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
                         animate={{
                           y: [-4, 4, -4],
                           rotate: idx % 2 === 0 ? [-2, 2, -2] : [2, -2, 2],
-                          scale: active ? [1.05, 1.1, 1.05] : [1.02, 1.06, 1.02],
+                          scale: active ? [1.0, 1.05, 1.0] : [0.96, 1.0, 0.96],
                         }}
                         transition={{
                           duration: 4.0 + idx * 0.45,
@@ -588,7 +613,7 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
                           ease: 'easeInOut',
                           delay: idx * 0.3,
                         }}
-                        className="relative z-10 w-full h-full object-cover pointer-events-none"
+                        className="relative z-10 max-h-[82%] max-w-[78%] object-contain pointer-events-none drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]"
                       />
                       <span className="absolute top-2.5 left-2.5 z-20 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm font-mono-tech text-[10px] text-zinc-300 tabular-nums border border-white/10">
                         0{idx + 1}
@@ -758,7 +783,9 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
                       />
                     )}
                     <span className="relative z-10">
-                      {tab === 'all' ? 'All 23 Films' : PHASE_META[tab].numeral}
+                      {tab === 'all'
+                        ? `All ${INFINITY_SAGA_PROJECTS.length} Films`
+                        : `${PHASE_META[tab].numeral} (${INFINITY_SAGA_PROJECTS.filter((p) => p.phase === tab).length})`}
                     </span>
                   </button>
                 );
@@ -790,23 +817,38 @@ export const InfinitySagaSection: React.FC<InfinitySagaSectionProps> = ({
               return (
                 <article
                   key={film.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectProject(film)}
-                  className="group cursor-pointer flex flex-col"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectProject(film);
+                    }
+                  }}
+                  aria-label={`Open briefing for ${film.title} (${film.year})`}
+                  className="group cursor-pointer flex flex-col rounded-xl"
                 >
                   <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#E6E0D4] ring-1 ring-inset ring-black/10 shadow-[0_8px_24px_rgba(20,20,19,0.08)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:shadow-[0_16px_36px_rgba(20,20,19,0.16)]">
-                    <img
+                    <PosterImage
                       src={film.poster}
+                      projectId={film.id}
                       alt={`${film.title} (${film.year}) official poster`}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                      className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#141413]/85 backdrop-blur-sm text-[#F7F5F0] font-mono-tech text-[10px] font-medium tabular-nums">
+                    <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-[#141413]/85 backdrop-blur-sm text-[#F7F5F0] font-mono-tech text-[10px] font-medium tabular-nums">
                       #{String(catalogNumber).padStart(2, '0')}
                     </span>
                     {film.inDoomsdayWatchlist && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600/95 text-white font-mono-tech text-[10px] font-medium">
+                      <span
+                        className={`absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-tech text-[10px] font-semibold backdrop-blur-sm ${
+                          isWatched
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-[#141413]/85 text-emerald-300 border border-emerald-400/50'
+                        }`}
+                      >
                         {isWatched && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                        Watchlist
+                        {isWatched ? 'Watched' : 'Watchlist'}
                       </span>
                     )}
                   </div>
