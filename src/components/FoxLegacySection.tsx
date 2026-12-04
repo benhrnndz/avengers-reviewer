@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { FOX_PROJECTS, FOX_TIMELINE_EXPLAINER } from '../data';
 import { LegacyGroup, ProjectEntry } from '../types';
+import { PosterImage } from './PosterImage';
 
 interface FoxLegacySectionProps {
   onSelectProject: (project: ProjectEntry) => void;
@@ -98,30 +99,42 @@ export const FoxLegacySection: React.FC<FoxLegacySectionProps> = ({
           </div>
         </div>
 
-        {/* Shared-Element Legacy Tabs */}
+        {/* Shared-Element Legacy Tabs (Mobile Scrollable + Counts) */}
         <div className="pt-12">
-          <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] w-fit mb-8">
-            {LEGACY_FILTERS.map((group) => {
-              const active = groupFilter === group;
-              return (
-                <button
-                  key={group}
-                  onClick={() => setGroupFilter(group)}
-                  className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                    active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="legacy-filter-pill"
-                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                      className="absolute inset-0 rounded-lg bg-white/[0.11] border border-white/[0.12]"
-                    />
-                  )}
-                  <span className="relative z-10">{group}</span>
-                </button>
-              );
-            })}
+          <div className="overflow-x-auto no-scrollbar max-w-full pb-1 mb-8">
+            <div className="inline-flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] whitespace-nowrap">
+              {LEGACY_FILTERS.map((group) => {
+                const active = groupFilter === group;
+                const count =
+                  group === 'All'
+                    ? FOX_PROJECTS.length
+                    : FOX_PROJECTS.filter((p) => p.foxGroup === group).length;
+                return (
+                  <button
+                    key={group}
+                    type="button"
+                    onClick={() => setGroupFilter(group)}
+                    className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0 ${
+                      active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="legacy-filter-pill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-white/[0.11] border border-white/[0.12]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {group}{' '}
+                      <span className="font-mono-tech text-[10px] opacity-60 tabular-nums">
+                        ({count})
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Official Legacy Poster Wall */}
@@ -131,21 +144,41 @@ export const FoxLegacySection: React.FC<FoxLegacySectionProps> = ({
               return (
                 <article
                   key={project.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectProject(project)}
-                  className="group cursor-pointer flex flex-col"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectProject(project);
+                    }
+                  }}
+                  aria-label={`Open vault file for ${project.title} (${project.year})`}
+                  className="group cursor-pointer flex flex-col rounded-xl"
                 >
                   <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-slate-900 ring-1 ring-inset ring-white/[0.1] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 group-hover:ring-white/[0.24]">
-                    <img
+                    <PosterImage
                       src={project.poster}
+                      projectId={project.id}
                       alt={`${project.title} official poster`}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                      className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 backdrop-blur-sm text-slate-200 font-mono-tech text-[10px] tabular-nums">
+                    <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-black/80 backdrop-blur-sm text-slate-200 font-mono-tech text-[10px] tabular-nums">
                       {project.year} · {project.format === 'Series' ? 'TV' : 'FILM'}
                     </span>
                     {project.inDoomsdayWatchlist && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500 text-[#04110B] font-mono-tech text-[10px] font-semibold">
+                      <span
+                        title={
+                          isWatched
+                            ? `Watched — Watchlist #${project.watchlistOrder}`
+                            : `Essential Watchlist #${project.watchlistOrder}`
+                        }
+                        className={`absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-tech text-[10px] font-semibold backdrop-blur-sm ${
+                          isWatched
+                            ? 'bg-emerald-500 text-[#04110B]'
+                            : 'bg-black/80 text-emerald-300 border border-emerald-400/50'
+                        }`}
+                      >
                         {isWatched && <Check className="w-2.5 h-2.5 stroke-[3]" />}#
                         {project.watchlistOrder}
                       </span>
