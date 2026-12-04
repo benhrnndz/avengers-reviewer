@@ -1,18 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check, Clock, RotateCcw, ArrowUpRight, Share2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Check, Clock, RotateCcw, ArrowUpRight, Share2, Undo2 } from 'lucide-react';
 import { DOOMSDAY_WATCHLIST } from '../data';
 import { ProjectEntry } from '../types';
 import { generateDoomsdayStoryCard } from '../utils/storyCard';
-
-const DEFAULT_STORY_NOTE =
-  'We’re watching Avengers: Doomsday on Dec 18 — here’s the complete MCU catch-up guide so you don’t have to watch 60+ movies first';
+import { PosterImage } from './PosterImage';
 
 interface DoomsdayWatchlistProps {
   watchedIds: string[];
   onToggleWatched: (id: string) => void;
   onResetWatched: () => void;
+  onRestoreWatched: (ids: string[]) => void;
   onSelectProject: (project: ProjectEntry) => void;
+  inviteNote: string;
 }
 
 type FilterMode = 'all' | 'todo' | 'watched' | 'fox' | 'infinity' | 'multiverse';
@@ -21,10 +21,14 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
   watchedIds,
   onToggleWatched,
   onResetWatched,
+  onRestoreWatched,
   onSelectProject,
+  inviteNote,
 }) => {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [shareStatus, setShareStatus] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [undoSnapshot, setUndoSnapshot] = useState<string[] | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
 
   const stats = useMemo(() => {
     const watchedSet = new Set(watchedIds);
@@ -34,13 +38,34 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
       0
     );
     const pct = Math.round((completed.length / DOOMSDAY_WATCHLIST.length) * 100);
+    const foxCount = DOOMSDAY_WATCHLIST.filter((p) => p.saga === 'fox').length;
+    const infinityCount = DOOMSDAY_WATCHLIST.filter((p) => p.saga === 'infinity').length;
+    const multiverseCount = DOOMSDAY_WATCHLIST.filter((p) => p.saga === 'multiverse').length;
     return {
       completedCount: completed.length,
       total: DOOMSDAY_WATCHLIST.length,
       pct,
       remainingHours: (remainingMinutes / 60).toFixed(1),
+      foxCount,
+      infinityCount,
+      multiverseCount,
     };
   }, [watchedIds]);
+
+  const handleResetWithUndo = () => {
+    const prev = [...watchedIds];
+    onResetWatched();
+    setUndoSnapshot(prev);
+    if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = window.setTimeout(() => setUndoSnapshot(null), 6000);
+  };
+
+  const handleUndoReset = () => {
+    if (!undoSnapshot) return;
+    onRestoreWatched(undoSnapshot);
+    setUndoSnapshot(null);
+    if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+  };
 
   const handleQuickShareReadiness = async () => {
     if (shareStatus === 'busy') return;
@@ -49,7 +74,7 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
       typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
 
     try {
-      const blob = await generateDoomsdayStoryCard(DEFAULT_STORY_NOTE, url, {
+      const blob = await generateDoomsdayStoryCard(inviteNote, url, {
         watchedCount: stats.completedCount,
         totalCount: stats.total,
       });
@@ -110,12 +135,12 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
   }, [filter, watchedIds]);
 
   const tabs: { id: FilterMode; label: string }[] = [
-    { id: 'all', label: `All ${stats.total}` },
+    { id: 'all', label: `All (${stats.total})` },
     { id: 'todo', label: `Remaining (${stats.total - stats.completedCount})` },
     { id: 'watched', label: `Watched (${stats.completedCount})` },
-    { id: 'fox', label: 'Fox X-Men' },
-    { id: 'infinity', label: 'Infinity Saga' },
-    { id: 'multiverse', label: 'Multiverse Saga' },
+    { id: 'fox', label: `Fox X-Men (${stats.foxCount})` },
+    { id: 'infinity', label: `Infinity (${stats.infinityCount})` },
+    { id: 'multiverse', label: `Multiverse (${stats.multiverseCount})` },
   ];
 
   return (
@@ -173,16 +198,37 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
             </div>
 
             <div className="mt-3.5 pt-3 border-t border-emerald-500/15 flex items-center justify-between gap-2">
-              {stats.completedCount > 0 ? (
-                <button
-                  onClick={onResetWatched}
-                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" /> Reset
-                </button>
-              ) : (
-                <span className="text-[11px] text-zinc-500">Check items to track</span>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                {undoSnapshot ? (
+                  <motion.button
+                    key="undo"
+                    type="button"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    onClick={handleUndoReset}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-[11px] font-medium text-amber-200 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Undo2 className="w-3 h-3" /> Undo Reset
+                  </motion.button>
+                ) : stats.completedCount > 0 ? (
+                  <motion.button
+                    key="reset"
+                    type="button"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={handleResetWithUndo}
+                    className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset
+                  </motion.button>
+                ) : (
+                  <span key="hint" className="text-[11px] text-zinc-500">
+                    Check items to track
+                  </span>
+                )}
+              </AnimatePresence>
 
               <div className="flex items-center gap-1.5">
                 <button
@@ -207,7 +253,7 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
                 <a
                   href="#share-doomsday"
                   className="inline-flex items-center px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-[11px] text-zinc-400 hover:text-zinc-100 transition-colors"
-                  title="More share options"
+                  title="Preview Story Card & more share options"
                 >
                   More
                 </a>
@@ -216,35 +262,42 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
           </div>
         </div>
 
-        {/* Emil-style Segmented Shared-Element Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] w-fit mb-8">
-          {tabs.map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setFilter(tab.id)}
-                className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                  active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="watchlist-filter-pill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-white/[0.1] border border-white/[0.1]"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Horizontally Scrollable Mobile-Friendly Filter Tabs */}
+        <div className="overflow-x-auto no-scrollbar max-w-full pb-1 mb-7">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] whitespace-nowrap">
+            {tabs.map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0 ${
+                    active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="watchlist-filter-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute inset-0 rounded-lg bg-white/[0.1] border border-white/[0.1]"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* 16-Item Official Poster Dossier Grid */}
         {filteredItems.length === 0 ? (
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-10 text-center text-sm text-zinc-400">
-            No titles match this filter yet.
+            {filter === 'watched'
+              ? 'You haven’t checked off any titles yet — mark the ones you’ve seen to track your readiness.'
+              : filter === 'todo'
+                ? 'All 16 essential titles watched — you’re 100% ready for Avengers: Doomsday!'
+                : 'No titles match this filter yet.'}
           </div>
         ) : (
           <div className="grid md:grid-cols-2 gap-3.5">
@@ -261,16 +314,18 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
                 >
                   {/* Official 2:3 Poster Thumbnail */}
                   <button
+                    type="button"
                     onClick={() => onSelectProject(project)}
+                    aria-label={`Open 60-second briefing for ${project.title}`}
                     className="relative shrink-0 w-[76px] sm:w-[88px] aspect-[2/3] rounded-lg overflow-hidden bg-zinc-900 ring-1 ring-inset ring-white/10 cursor-pointer"
                   >
-                    <img
+                    <PosterImage
                       src={project.poster}
+                      projectId={project.id}
                       alt={`${project.title} official poster`}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                     />
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm font-mono-tech text-[10px] font-semibold text-white tabular-nums">
+                    <span className="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm font-mono-tech text-[10px] font-semibold text-white tabular-nums">
                       {String(project.watchlistOrder).padStart(2, '0')}
                     </span>
                   </button>
@@ -291,38 +346,48 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
                             <span>·</span>
                             <span className="tabular-nums">{project.year}</span>
                             {project.id === 'visionquest' && (
-                              <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] leading-none">
                                 NEW
                               </span>
                             )}
                           </div>
-                          <h3
-                            onClick={() => onSelectProject(project)}
-                            className={`font-display text-base font-semibold leading-snug cursor-pointer transition-colors ${
-                              isWatched
-                                ? 'text-emerald-200'
-                                : 'text-white group-hover:text-emerald-300'
-                            }`}
-                          >
-                            {project.title}
+                          <h3 className="font-display text-base font-semibold leading-snug">
+                            <button
+                              type="button"
+                              onClick={() => onSelectProject(project)}
+                              className={`text-left cursor-pointer transition-colors rounded-sm ${
+                                isWatched
+                                  ? 'text-emerald-200 hover:text-emerald-100'
+                                  : 'text-white group-hover:text-emerald-300'
+                              }`}
+                            >
+                              {project.title}
+                            </button>
                           </h3>
                         </div>
 
-                        {/* Crisp Tactile Checkbox */}
+                        {/* Accessible 40x40 Touch-Target Checkbox */}
                         <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={isWatched}
                           onClick={() => onToggleWatched(project.id)}
                           aria-label={
                             isWatched
                               ? `Mark ${project.title} unwatched`
                               : `Mark ${project.title} watched`
                           }
-                          className={`shrink-0 w-6 h-6 rounded-md border flex items-center justify-center transition-all duration-150 active:scale-90 cursor-pointer ${
-                            isWatched
-                              ? 'bg-emerald-500 border-emerald-400 text-[#04110B]'
-                              : 'bg-white/[0.03] border-white/[0.18] hover:border-emerald-400/60 text-transparent'
-                          }`}
+                          className="shrink-0 w-10 h-10 -mt-1.5 -mr-1.5 flex items-center justify-center rounded-lg hover:bg-white/[0.04] transition-colors cursor-pointer"
                         >
-                          <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                          <span
+                            className={`w-6 h-6 rounded-md border flex items-center justify-center transition-all duration-150 active:scale-90 ${
+                              isWatched
+                                ? 'bg-emerald-500 border-emerald-400 text-[#04110B]'
+                                : 'bg-white/[0.03] border-white/[0.2] hover:border-emerald-400/60 text-transparent'
+                            }`}
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                          </span>
                         </button>
                       </div>
 
@@ -336,6 +401,7 @@ export const DoomsdayWatchlist: React.FC<DoomsdayWatchlistProps> = ({
                         {project.runtime}
                       </span>
                       <button
+                        type="button"
                         onClick={() => onSelectProject(project)}
                         className="inline-flex items-center gap-1 font-medium text-zinc-200 hover:text-emerald-300 transition-colors cursor-pointer"
                       >
