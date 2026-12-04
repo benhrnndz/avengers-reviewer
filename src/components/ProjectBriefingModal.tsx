@@ -1,13 +1,26 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Check, Clock, User } from 'lucide-react';
-import { ProjectEntry } from '../types';
+import { X, Check, Clock, User, ArrowUpRight } from 'lucide-react';
+import { CHARACTERS } from '../data';
+import { CharacterProfile, ProjectEntry } from '../types';
+import { PosterImage } from './PosterImage';
 
 interface ProjectBriefingModalProps {
   project: ProjectEntry | null;
   onClose: () => void;
   isWatched: boolean;
   onToggleWatched: (id: string) => void;
+  onSelectCharacter?: (character: CharacterProfile) => void;
+}
+
+function findCharacterMatch(label: string): CharacterProfile | undefined {
+  const norm = label.toLowerCase();
+  return CHARACTERS.find(
+    (c) =>
+      norm.includes(c.name.toLowerCase()) ||
+      norm.includes(c.alias.toLowerCase()) ||
+      c.name.toLowerCase().includes(norm)
+  );
 }
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -17,6 +30,7 @@ export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
   onClose,
   isWatched,
   onToggleWatched,
+  onSelectCharacter,
 }) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -46,6 +60,9 @@ export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
           className="fixed inset-0 z-50 bg-black/72 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6 overflow-y-auto"
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-briefing-title"
             initial={{ opacity: 0, y: 24, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.985 }}
@@ -99,10 +116,11 @@ export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
                       isInfinity ? 'bg-[#E5DFD3] ring-black/10' : 'bg-zinc-900 ring-white/15'
                     }`}
                   >
-                    <img
+                    <PosterImage
                       src={project.poster}
+                      projectId={project.id}
                       alt={`${project.title} official poster`}
-                      className="w-full h-full object-cover"
+                      loading="eager"
                     />
                   </div>
                 </div>
@@ -110,6 +128,7 @@ export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
                 <div className="sm:col-span-8 flex flex-col justify-between space-y-4">
                   <div>
                     <h3
+                      id="project-briefing-title"
                       className={`font-display text-2xl sm:text-3xl font-bold tracking-[-0.03em] leading-tight ${
                         isInfinity ? 'text-[#121211]' : 'text-white'
                       }`}
@@ -250,18 +269,41 @@ export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
                   Key Characters
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {project.keyCharacters.map((c) => (
-                    <span
-                      key={c}
-                      className={`px-2.5 py-1 rounded-md text-xs border ${
-                        isInfinity
-                          ? 'bg-white border-[#DFD9CE] text-[#33302A]'
-                          : 'bg-white/[0.04] border-white/[0.08] text-zinc-300'
-                      }`}
-                    >
-                      {c}
-                    </span>
-                  ))}
+                  {project.keyCharacters.map((c) => {
+                    const matchedChar = onSelectCharacter ? findCharacterMatch(c) : undefined;
+                    if (matchedChar && onSelectCharacter) {
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onSelectCharacter(matchedChar);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                            isInfinity
+                              ? 'bg-white hover:bg-[#141413] border-[#DFD9CE] hover:border-[#141413] text-[#33302A] hover:text-white'
+                              : 'bg-white/[0.04] hover:bg-emerald-500/15 border-white/[0.08] hover:border-emerald-400/40 text-zinc-200 hover:text-emerald-200'
+                          }`}
+                        >
+                          <span>{c}</span>
+                          <ArrowUpRight className="w-3 h-3 opacity-70" />
+                        </button>
+                      );
+                    }
+                    return (
+                      <span
+                        key={c}
+                        className={`px-2.5 py-1 rounded-md text-xs border ${
+                          isInfinity
+                            ? 'bg-white border-[#DFD9CE] text-[#33302A]'
+                            : 'bg-white/[0.04] border-white/[0.08] text-zinc-300'
+                        }`}
+                      >
+                        {c}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 
