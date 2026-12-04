@@ -391,7 +391,12 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ visible, onEnter }) 
     const timer = window.setTimeout(startBlipDusting, HOLD_BEFORE_SNAP_MS);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        document.body.style.overflow = '';
+        onEnter();
+      } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         startBlipDusting();
       }
@@ -429,19 +434,35 @@ export const IntroCurtain: React.FC<IntroCurtainProps> = ({ visible, onEnter }) 
           phase === 'dusting' ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            primeBlipAudio();
-            setMuted((m) => !m);
-          }}
-          aria-label={muted ? 'Unmute dusting sound' : 'Mute dusting sound'}
-          className="absolute top-6 right-6 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#ECFDF5]/[0.06] hover:bg-[#ECFDF5]/[0.12] border border-[#ECFDF5]/12 font-mono-tech text-[10px] uppercase tracking-wider text-[#A7F3D0] transition-colors cursor-pointer"
-        >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          <span>{muted ? 'Muted' : 'Sound On'}</span>
-        </button>
+        <div className="absolute top-6 right-6 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              primeBlipAudio();
+              setMuted((m) => !m);
+            }}
+            aria-label={muted ? 'Unmute dusting sound' : 'Mute dusting sound'}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#ECFDF5]/[0.06] hover:bg-[#ECFDF5]/[0.12] border border-[#ECFDF5]/12 font-mono-tech text-[10px] uppercase tracking-wider text-[#A7F3D0] transition-colors cursor-pointer"
+          >
+            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            <span>{muted ? 'Muted' : 'Sound On'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+              document.body.style.overflow = '';
+              onEnter();
+            }}
+            aria-label="Skip intro immediately"
+            className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#ECFDF5]/[0.08] hover:bg-[#ECFDF5]/[0.16] border border-[#ECFDF5]/18 font-mono-tech text-[10px] uppercase tracking-wider text-[#ECFDF5] transition-colors cursor-pointer"
+          >
+            Skip
+          </button>
+        </div>
 
         <div className="flex flex-col items-center text-center max-w-2xl w-full">
           <motion.img
