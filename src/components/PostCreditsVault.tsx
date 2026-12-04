@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, ChevronLeft, ChevronRight, ExternalLink, Film, Tv } from 'lucide-react';
+import { Play, ChevronLeft, ChevronRight, ExternalLink, Film, Tv, Eye, EyeOff } from 'lucide-react';
 import { DOOMSDAY_POST_CREDITS, DOOMSDAY_TRAILERS } from '../data';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -12,6 +12,18 @@ export const PostCreditsVault: React.FC = () => {
   const [trailerIdx, setTrailerIdx] = useState(0);
   const [stingerIdx, setStingerIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [spoilerShield, setSpoilerShield] = useState(false);
+  const [revealedStingers, setRevealedStingers] = useState<Record<string, boolean>>({});
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollStageIntoView = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < 64 || rect.top > window.innerHeight * 0.55) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const activeTrailer = useMemo(
     () => DOOMSDAY_TRAILERS[trailerIdx] ?? DOOMSDAY_TRAILERS[0],
@@ -52,6 +64,12 @@ export const PostCreditsVault: React.FC = () => {
     tab === 'trailers'
       ? `${activeTrailer.label} · ${activeTrailer.channel}`
       : `${activeScene.projectTitle} · ${activeScene.sceneType}`;
+
+  const isRecentSpoilerHidden =
+    tab === 'stingers' &&
+    spoilerShield &&
+    activeScene.year >= 2025 &&
+    !revealedStingers[activeScene.id];
 
   return (
     <section
@@ -106,6 +124,27 @@ export const PostCreditsVault: React.FC = () => {
               })}
             </div>
 
+            {/* Spoiler Shield toggle (Post-Credits tab only) */}
+            {tab === 'stingers' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSpoilerShield((prev) => !prev);
+                  setRevealedStingers({});
+                }}
+                aria-pressed={spoilerShield}
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  spoilerShield
+                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                    : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-zinc-300'
+                }`}
+                title="Mask 2025–2026 post-credits plot spoilers until you click to reveal"
+              >
+                {spoilerShield ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{spoilerShield ? '2025–26 Masked' : 'Spoiler Shield'}</span>
+              </button>
+            )}
+
             {/* Prev / Next Transport */}
             <div className="flex items-center gap-1.5">
               <span className="font-mono-tech text-xs text-zinc-500 tabular-nums mr-1">
@@ -130,7 +169,10 @@ export const PostCreditsVault: React.FC = () => {
         </div>
 
         {/* Main 16:9 Cinema Stage */}
-        <div className="rounded-2xl bg-[#101014] border border-white/[0.09] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)] mb-8">
+        <div
+          ref={stageRef}
+          className="scroll-mt-20 rounded-2xl bg-[#101014] border border-white/[0.09] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)] mb-8"
+        >
           <div className="grid lg:grid-cols-12">
             {/* Left: Video Player */}
             <div className="lg:col-span-7 bg-black relative">
@@ -150,19 +192,21 @@ export const PostCreditsVault: React.FC = () => {
                     className="group relative w-full h-full block text-left cursor-pointer"
                     aria-label={`Play ${currentTitle}`}
                   >
-                    <img
-                      src={currentThumb}
-                      alt={currentTitle}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
+                      <img
+                        src={currentThumb}
+                        alt={currentTitle}
+                        className={`w-full h-full object-cover transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] ${
+                          isRecentSpoilerHidden ? 'blur-2xl scale-110 brightness-50' : ''
+                        }`}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
 
-                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/15 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-200">
-                        {tab === 'trailers'
-                          ? `REEL 0${activeTrailer.order} · ${activeTrailer.label}`
-                          : `STINGER ${String(activeScene.order).padStart(2, '0')} · ${activeScene.sceneType}`}
-                      </span>
+                      <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/15 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-200">
+                          {tab === 'trailers'
+                            ? `REEL ${String(activeTrailer.order).padStart(2, '0')} · ${activeTrailer.label}`
+                            : `STINGER ${String(activeScene.order).padStart(2, '0')} · ${activeScene.sceneType}`}
+                        </span>
                       <span className="px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md border border-white/15 font-mono-tech text-[10px] text-zinc-300 tabular-nums">
                         {tab === 'trailers' ? '2026' : activeScene.year}
                       </span>
@@ -284,34 +328,57 @@ export const PostCreditsVault: React.FC = () => {
                       </div>
                     </div>
 
-                    <div>
-                      <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-500 mb-1">
-                        What Happens on Screen
-                      </div>
-                      <p className="text-xs sm:text-[13px] text-zinc-300 leading-relaxed">
-                        {activeScene.whatHappens}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25">
-                      <div className="font-mono-tech text-[10px] uppercase tracking-wider text-emerald-400 mb-1">
-                        Why It Leads to Avengers: Doomsday
-                      </div>
-                      <p className="text-xs text-emerald-100/95 leading-relaxed">
-                        {activeScene.doomsdayConnection}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {activeScene.featuredCharacters.map((char) => (
-                        <span
-                          key={char}
-                          className="text-[11px] px-2 py-0.5 rounded bg-white/[0.04] text-zinc-300 border border-white/[0.07]"
+                    {isRecentSpoilerHidden ? (
+                      <div className="p-5 rounded-xl bg-amber-500/[0.06] border border-amber-400/25 text-center space-y-3">
+                        <div className="font-mono-tech text-[10px] uppercase tracking-wider text-amber-300">
+                          {activeScene.year} Spoiler Shield Active
+                        </div>
+                        <p className="text-xs text-zinc-300 leading-relaxed">
+                          This {activeScene.year} post-credits scene reveals major plot developments
+                          for <strong className="text-white">{activeScene.projectTitle}</strong>.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedStingers((prev) => ({ ...prev, [activeScene.id]: true }))
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs font-medium text-amber-200 cursor-pointer transition-colors"
                         >
-                          {char}
-                        </span>
-                      ))}
-                    </div>
+                          <Eye className="w-3.5 h-3.5" /> Reveal This Scene
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div>
+                          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-zinc-500 mb-1">
+                            What Happens on Screen
+                          </div>
+                          <p className="text-xs sm:text-[13px] text-zinc-300 leading-relaxed">
+                            {activeScene.whatHappens}
+                          </p>
+                        </div>
+
+                        <div className="p-3.5 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25">
+                          <div className="font-mono-tech text-[10px] uppercase tracking-wider text-emerald-400 mb-1">
+                            Why It Leads to Avengers: Doomsday
+                          </div>
+                          <p className="text-xs text-emerald-100/95 leading-relaxed">
+                            {activeScene.doomsdayConnection}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {activeScene.featuredCharacters.map((char) => (
+                            <span
+                              key={char}
+                              className="text-[11px] px-2 py-0.5 rounded bg-white/[0.04] text-zinc-300 border border-white/[0.07]"
+                            >
+                              {char}
+                            </span>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
@@ -345,15 +412,17 @@ export const PostCreditsVault: React.FC = () => {
 
         {/* Selector Strip for Active Tab */}
         {tab === 'trailers' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
             {DOOMSDAY_TRAILERS.map((t, idx) => {
               const active = idx === trailerIdx;
               return (
                 <button
                   key={t.id}
+                  type="button"
                   onClick={() => {
                     setTrailerIdx(idx);
                     setIsPlaying(true);
+                    scrollStageIntoView();
                   }}
                   className={`group text-left rounded-xl overflow-hidden border transition-all duration-150 active:scale-[0.99] cursor-pointer ${
                     active
@@ -400,12 +469,16 @@ export const PostCreditsVault: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
             {DOOMSDAY_POST_CREDITS.map((scene, idx) => {
               const active = idx === stingerIdx;
+              const maskedThumb =
+                spoilerShield && scene.year >= 2025 && !revealedStingers[scene.id];
               return (
                 <button
                   key={scene.id}
+                  type="button"
                   onClick={() => {
                     setStingerIdx(idx);
-                    setIsPlaying(true);
+                    setIsPlaying(!maskedThumb);
+                    scrollStageIntoView();
                   }}
                   className={`group text-left rounded-xl overflow-hidden border transition-all duration-150 active:scale-[0.99] cursor-pointer ${
                     active
@@ -418,7 +491,9 @@ export const PostCreditsVault: React.FC = () => {
                       src={scene.thumbnail}
                       alt={`${scene.projectTitle} post-credits`}
                       loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      className={`w-full h-full object-cover transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04] ${
+                        maskedThumb ? 'blur-lg scale-110 brightness-50' : ''
+                      }`}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
                     <span
