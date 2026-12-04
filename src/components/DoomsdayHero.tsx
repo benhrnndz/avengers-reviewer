@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, CheckCircle2 } from 'lucide-react';
 import { ALL_PROJECTS } from '../data';
 import { ProjectEntry } from '../types';
+import { computeDoomsdayCountdown } from '../utils/countdown';
+import { PosterImage } from './PosterImage';
 
 interface DoomsdayHeroProps {
   onOpenGlossary: () => void;
@@ -11,18 +13,7 @@ interface DoomsdayHeroProps {
   totalWatchlist: number;
 }
 
-const RELEASE_TARGET = new Date('2026-12-18T00:00:00-05:00').getTime();
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-function computeTimeLeft() {
-  const diff = Math.max(0, RELEASE_TARGET - Date.now());
-  return {
-    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-    minutes: Math.floor((diff / (1000 * 60)) % 60),
-    seconds: Math.floor((diff / 1000) % 60),
-  };
-}
 
 const CONVERGING_WORLDS = [
   {
@@ -53,11 +44,11 @@ export const DoomsdayHero: React.FC<DoomsdayHeroProps> = ({
   watchedCount,
   totalWatchlist,
 }) => {
-  const [timeLeft, setTimeLeft] = useState(computeTimeLeft);
+  const [timeLeft, setTimeLeft] = useState(() => computeDoomsdayCountdown());
   const doomsdayEntry = ALL_PROJECTS.find((p) => p.id === 'avengers-doomsday');
 
   useEffect(() => {
-    const timer = setInterval(() => setTimeLeft(computeTimeLeft()), 1000);
+    const timer = setInterval(() => setTimeLeft(computeDoomsdayCountdown()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -140,33 +131,47 @@ export const DoomsdayHero: React.FC<DoomsdayHeroProps> = ({
               </div>
             </div>
 
-            {/* Precision Tabular Countdown */}
+            {/* Precision Tabular Countdown (or Post-Release Banner) */}
             <div className="mt-10 pt-8 border-t border-white/[0.08]">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-zinc-400">
-                  Countdown to Incursion
+                  {timeLeft.isReleased ? 'Theatrical Event Live' : 'Countdown to Incursion'}
                 </span>
                 <span className="font-mono-tech text-[11px] text-emerald-400">
-                  DEC 18, 2026
+                  {timeLeft.isReleased ? 'NOW IN THEATERS' : 'DEC 18, 2026'}
                 </span>
               </div>
-              <div className="grid grid-cols-4 divide-x divide-white/[0.08] rounded-xl bg-white/[0.02] border border-white/[0.08]">
-                {[
-                  { label: 'Days', value: timeLeft.days },
-                  { label: 'Hours', value: timeLeft.hours },
-                  { label: 'Minutes', value: timeLeft.minutes },
-                  { label: 'Seconds', value: timeLeft.seconds },
-                ].map((unit) => (
-                  <div key={unit.label} className="py-4 px-2 text-center">
-                    <div className="font-mono-tech text-2xl sm:text-3xl font-semibold text-white tabular-nums tracking-tight">
-                      {String(unit.value).padStart(2, '0')}
+              {timeLeft.isReleased ? (
+                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 py-4 px-5 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="font-display text-lg font-bold text-white">
+                      Avengers: Doomsday Is Now in Theaters
                     </div>
-                    <div className="mt-1 font-mono-tech text-[10px] uppercase tracking-widest text-zinc-500">
-                      {unit.label}
-                    </div>
+                    <p className="text-xs text-emerald-200/80 mt-0.5">
+                      Use the 16-project checklist and 60-second briefings below before your screening.
+                    </p>
                   </div>
-                ))}
-              </div>
+                  <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 divide-x divide-white/[0.08] rounded-xl bg-white/[0.02] border border-white/[0.08]">
+                  {[
+                    { label: 'Days', value: timeLeft.days },
+                    { label: 'Hours', value: timeLeft.hours },
+                    { label: 'Minutes', value: timeLeft.minutes },
+                    { label: 'Seconds', value: timeLeft.seconds },
+                  ].map((unit) => (
+                    <div key={unit.label} className="py-4 px-2 text-center">
+                      <div className="font-mono-tech text-2xl sm:text-3xl font-semibold text-white tabular-nums tracking-tight">
+                        {String(unit.value).padStart(2, '0')}
+                      </div>
+                      <div className="mt-1 font-mono-tech text-[10px] uppercase tracking-widest text-zinc-500">
+                        {unit.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* 30-Second Story Arc for Beginners */}
@@ -213,14 +218,17 @@ export const DoomsdayHero: React.FC<DoomsdayHeroProps> = ({
               <div className="grid grid-cols-12 gap-5 items-start">
                 {/* Official Avengers: Doomsday Teaser Poster */}
                 <button
+                  type="button"
                   onClick={() => doomsdayEntry && onSelectProject(doomsdayEntry)}
                   className="col-span-5 group relative aspect-[2/3] rounded-lg overflow-hidden bg-zinc-900 ring-1 ring-inset ring-white/15 cursor-pointer text-left"
                   title="Open Avengers: Doomsday Briefing"
                 >
-                  <img
+                  <PosterImage
                     src="/posters/avengers-doomsday.jpg"
+                    projectId="avengers-doomsday"
                     alt="Avengers: Doomsday official poster"
-                    className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    loading="eager"
+                    className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </button>
 
