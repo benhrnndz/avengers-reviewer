@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { MULTIVERSE_RULES, MULTIVERSE_SAGA_PROJECTS } from '../data';
 import { ProjectEntry } from '../types';
+import { PosterImage } from './PosterImage';
 
 interface MultiverseSagaSectionProps {
   onSelectProject: (project: ProjectEntry) => void;
@@ -98,84 +99,85 @@ export const MultiverseSagaSection: React.FC<MultiverseSagaSectionProps> = ({
               </div>
             </div>
 
-            {/* Minimal Precision Vector Schematic — Zero AI Slop */}
+            {/* Minimal Precision Vector Schematic — Responsive & Legible on Mobile */}
             <div className="lg:col-span-6 rounded-2xl bg-[#0F0F13] border border-white/[0.08] p-5">
-              <div className="flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-wider text-zinc-500 mb-3">
-                <span>TIMELINE TOPOLOGY // SACRED → BRANCHED</span>
-                <span className="text-emerald-400">CONVERGENCE: DEC 18</span>
+              <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-wider text-zinc-500 mb-3">
+                <span className="truncate">TIMELINE TOPOLOGY // SACRED → BRANCHED</span>
+                <span className="text-emerald-400 shrink-0">DEC 18</span>
               </div>
               <svg
-                viewBox="0 0 540 132"
-                className="w-full h-32 overflow-visible"
+                viewBox="0 0 460 148"
+                className="w-full h-auto max-h-40"
                 role="img"
                 aria-label="Schematic of the Sacred Timeline branching into Earth-828, Earth-616, and Earth-10005 before converging at Avengers Doomsday"
               >
                 {/* Reference hairline */}
                 <line
-                  x1="8"
-                  y1="66"
-                  x2="520"
-                  y2="66"
+                  x1="6"
+                  y1="74"
+                  x2="444"
+                  y2="74"
                   stroke="rgba(255,255,255,0.06)"
                   strokeWidth="1"
                   strokeDasharray="3 3"
                 />
                 {/* Sacred Timeline */}
                 <path
-                  d="M 10 66 L 155 66"
+                  d="M 8 74 L 130 74"
                   stroke="#D97706"
                   strokeWidth="2.5"
                   fill="none"
                   strokeLinecap="round"
                 />
-                <circle cx="155" cy="66" r="4" fill="#F59E0B" />
+                <circle cx="130" cy="74" r="4.5" fill="#F59E0B" />
 
                 {/* Upper Branch: Earth-828 */}
                 <path
-                  d="M 155 66 C 225 66, 245 22, 345 22 C 425 22, 465 56, 514 66"
+                  d="M 130 74 C 190 74, 210 26, 295 26 C 362 26, 396 62, 434 74"
                   stroke="#38BDF8"
-                  strokeWidth="1.75"
+                  strokeWidth="2"
                   fill="none"
                   strokeDasharray="5 4"
                 />
                 {/* Center Branch: Earth-616 */}
                 <path
-                  d="M 155 66 C 250 66, 355 54, 514 66"
+                  d="M 130 74 C 215 74, 305 60, 434 74"
                   stroke="#E4E4E7"
-                  strokeWidth="2"
+                  strokeWidth="2.2"
                   fill="none"
                 />
                 {/* Lower Branch: Earth-10005 */}
                 <path
-                  d="M 155 66 C 225 66, 245 110, 345 110 C 425 110, 465 76, 514 66"
+                  d="M 130 74 C 190 74, 210 122, 295 122 C 362 122, 396 86, 434 74"
                   stroke="#A1A1AA"
-                  strokeWidth="1.75"
+                  strokeWidth="2"
                   fill="none"
                 />
 
                 {/* Doomsday Node */}
-                <circle cx="514" cy="66" r="8" fill="#10B981" fillOpacity="0.18" />
-                <circle cx="514" cy="66" r="3.5" fill="#10B981" />
+                <circle cx="434" cy="74" r="9" fill="#10B981" fillOpacity="0.2" />
+                <circle cx="434" cy="74" r="4" fill="#10B981" />
 
-                {/* Crisp Technical Labels */}
-                <text x="10" y="52" fill="#A1A1AA" fontSize="9.5" fontFamily="monospace">
-                  INFINITY SAGA (2008–19)
+                {/* Crisp, Higher-Contrast Technical Labels */}
+                <text x="8" y="56" fill="#D4D4D8" fontSize="11" fontFamily="monospace">
+                  INFINITY (2008–19)
                 </text>
-                <text x="290" y="13" fill="#38BDF8" fontSize="9.5" fontFamily="monospace">
+                <text x="232" y="16" fill="#38BDF8" fontSize="11.5" fontWeight="600" fontFamily="monospace">
                   EARTH-828 · F4
                 </text>
-                <text x="290" y="54" fill="#F4F4F5" fontSize="9.5" fontFamily="monospace">
+                <text x="226" y="61" fill="#F4F4F5" fontSize="11.5" fontWeight="600" fontFamily="monospace">
                   EARTH-616 · AVENGERS
                 </text>
-                <text x="278" y="126" fill="#A1A1AA" fontSize="9.5" fontFamily="monospace">
+                <text x="218" y="140" fill="#D4D4D8" fontSize="11.5" fontFamily="monospace">
                   EARTH-10005 · FOX X-MEN
                 </text>
                 <text
-                  x="456"
-                  y="92"
+                  x="448"
+                  y="102"
+                  textAnchor="end"
                   fill="#34D399"
-                  fontSize="9.5"
-                  fontWeight="600"
+                  fontSize="11.5"
+                  fontWeight="700"
                   fontFamily="monospace"
                 >
                   DOOMSDAY
@@ -342,65 +344,103 @@ export const MultiverseSagaSection: React.FC<MultiverseSagaSectionProps> = ({
           )}
 
           {/* Official Posters Grid — Multiverse Technical Styling */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8">
-            {filteredProjects.map((item) => {
-              const isWatched = watchedIds.includes(item.id);
-              const isDoomsday = item.id === 'avengers-doomsday';
-              return (
-                <article
-                  key={item.id}
-                  onClick={() => onSelectProject(item)}
-                  className="group cursor-pointer flex flex-col"
-                >
-                  <div
-                    className={`relative aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 ring-1 ring-inset transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${
-                      isDoomsday
-                        ? 'ring-emerald-400/70 shadow-[0_14px_34px_rgba(16,185,129,0.2)]'
-                        : 'ring-white/[0.1] group-hover:ring-white/[0.24]'
-                    }`}
+          {filteredProjects.length === 0 ? (
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-10 text-center space-y-3">
+              <p className="text-sm text-zinc-400">
+                No Multiverse Saga projects match this phase and format filter.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePhase('all');
+                  setFormatFilter('all');
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-xs font-medium text-white cursor-pointer"
+              >
+                Show All Multiverse Projects
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8">
+              {filteredProjects.map((item) => {
+                const isWatched = watchedIds.includes(item.id);
+                const isDoomsday = item.id === 'avengers-doomsday';
+                return (
+                  <article
+                    key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectProject(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectProject(item);
+                      }
+                    }}
+                    aria-label={`Open briefing for ${item.title} (${item.year})`}
+                    className="group cursor-pointer flex flex-col rounded-xl"
                   >
-                    <img
-                      src={item.poster}
-                      alt={`${item.title} official poster`}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/80 backdrop-blur-sm text-zinc-200 font-mono-tech text-[10px]">
-                      P{item.phase} · {item.format === 'Series' ? 'TV' : 'FILM'}
-                    </span>
-                    {item.inDoomsdayWatchlist && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500 text-[#04110B] font-mono-tech text-[10px] font-semibold">
-                        {isWatched && <Check className="w-2.5 h-2.5 stroke-[3]" />}#
-                        {item.watchlistOrder}
+                    <div
+                      className={`relative aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 ring-1 ring-inset transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 ${
+                        isDoomsday
+                          ? 'ring-emerald-400/70 shadow-[0_14px_34px_rgba(16,185,129,0.2)]'
+                          : 'ring-white/[0.1] group-hover:ring-white/[0.24]'
+                      }`}
+                    >
+                      <PosterImage
+                        src={item.poster}
+                        projectId={item.id}
+                        alt={`${item.title} official poster`}
+                        className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-black/80 backdrop-blur-sm text-zinc-200 font-mono-tech text-[10px]">
+                        P{item.phase} · {item.format === 'Series' ? 'TV' : 'FILM'}
                       </span>
-                    )}
-                  </div>
+                      {item.inDoomsdayWatchlist && (
+                        <span
+                          title={
+                            isWatched
+                              ? `Watched — Watchlist #${item.watchlistOrder}`
+                              : `Essential Watchlist #${item.watchlistOrder}`
+                          }
+                          className={`absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-tech text-[10px] font-semibold backdrop-blur-sm ${
+                            isWatched
+                              ? 'bg-emerald-500 text-[#04110B]'
+                              : 'bg-black/80 text-emerald-300 border border-emerald-400/50'
+                          }`}
+                        >
+                          {isWatched && <Check className="w-2.5 h-2.5 stroke-[3]" />}#
+                          {item.watchlistOrder}
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="mt-3 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] text-zinc-500">
-                        <span className="truncate">{item.universeTag}</span>
-                        <span className="tabular-nums shrink-0">{item.year}</span>
+                    <div className="mt-3 flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] text-zinc-500">
+                          <span className="truncate">{item.universeTag}</span>
+                          <span className="tabular-nums shrink-0">{item.year}</span>
+                        </div>
+                        <h4 className="mt-1 font-display text-base font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors leading-snug">
+                          {item.title}
+                        </h4>
+                        <p className="mt-1 text-xs text-zinc-400 leading-relaxed line-clamp-2">
+                          {item.tagline}
+                        </p>
                       </div>
-                      <h4 className="mt-1 font-display text-base font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors leading-snug">
-                        {item.title}
-                      </h4>
-                      <p className="mt-1 text-xs text-zinc-400 leading-relaxed line-clamp-2">
-                        {item.tagline}
-                      </p>
-                    </div>
 
-                    <div className="mt-2.5 pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] font-mono-tech text-zinc-500">
-                      <span>{item.easterEggs.length} Easter Eggs</span>
-                      <span className="inline-flex items-center gap-0.5 text-zinc-300 group-hover:text-emerald-300 transition-colors">
-                        OPEN <ArrowUpRight className="w-3 h-3" />
-                      </span>
+                      <div className="mt-2.5 pt-2 border-t border-white/[0.07] flex items-center justify-between text-[11px] font-mono-tech text-zinc-500">
+                        <span>{item.easterEggs.length} Easter Eggs</span>
+                        <span className="inline-flex items-center gap-0.5 text-zinc-300 group-hover:text-emerald-300 transition-colors">
+                          OPEN <ArrowUpRight className="w-3 h-3" />
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </section>
