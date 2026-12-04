@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, ImageDown, Mail, Share2 } from 'lucide-react';
+import { Check, Copy, Eye, ImageDown, Mail, Share2, X } from 'lucide-react';
 import { generateDoomsdayStoryCard } from '../utils/storyCard';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-const DEFAULT_MESSAGE =
-  'We’re watching Avengers: Doomsday on Dec 18 — here’s the complete MCU catch-up guide so you don’t have to watch 60+ movies first:';
 
 const FacebookIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -43,15 +40,20 @@ const InstagramIcon: React.FC<{ className?: string }> = ({ className }) => (
 interface ShareDoomsdayCTAProps {
   watchedCount: number;
   totalWatchlist: number;
+  inviteNote: string;
+  onChangeInviteNote: (note: string) => void;
 }
 
 export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
   watchedCount,
   totalWatchlist,
+  inviteNote: message,
+  onChangeInviteNote: setMessage,
 }) => {
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [copied, setCopied] = useState(false);
   const [storyBusy, setStoryBusy] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const readinessPct = Math.round((watchedCount / Math.max(1, totalWatchlist)) * 100);
@@ -59,6 +61,25 @@ export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
   useEffect(() => {
     setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
   }, []);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closePreview();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [previewUrl]);
+
+  const closePreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setPreviewBlob(null);
+  };
 
   const getShareUrl = () => {
     if (typeof window === 'undefined') return '';
@@ -77,7 +98,19 @@ export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      return false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
     }
   };
 
@@ -88,7 +121,38 @@ export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
       setCopied(true);
       showToast('Invite message & link copied to clipboard.');
       window.setTimeout(() => setCopied(false), 2200);
+    } else {
+      showToast('Clipboard blocked by browser — please copy the link from your address bar.');
     }
+  };
+
+  const handlePreviewStoryCard = async () => {
+    if (storyBusy) return;
+    setStoryBusy(true);
+    try {
+      const blob = await generateDoomsdayStoryCard(message, getShareUrl(), {
+        watchedCount,
+        totalCount: totalWatchlist,
+      });
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewBlob(blob);
+      setPreviewUrl(URL.createObjectURL(blob));
+    } catch {
+      showToast('Could not render Story card preview.');
+    } finally {
+      setStoryBusy(false);
+    }
+  };
+
+  const downloadStoryBlob = (blob: Blob) => {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'avengers-doomsday-story.png';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
   };
 
   const handleEmailShare = () => {
@@ -331,15 +395,27 @@ export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
                     <span>{copied ? 'Copied' : 'Copy Invite'}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={handleStoryCard}
-                    disabled={storyBusy}
-                    className="h-11 px-3.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.14] hover:border-white/[0.26] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-                  >
-                    <ImageDown className="w-4 h-4 text-emerald-400" />
-                    <span>{storyBusy ? 'Creating Story…' : '9:16 Story Card'}</span>
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleStoryCard}
+                      disabled={storyBusy}
+                      className="flex-1 h-11 px-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.14] hover:border-white/[0.26] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                    >
+                      <ImageDown className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>{storyBusy ? 'Creating…' : '9:16 Story Card'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePreviewStoryCard}
+                      disabled={storyBusy}
+                      aria-label="Preview 9:16 Story Card"
+                      title="Preview 9:16 Story Card"
+                      className="h-11 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.12] text-zinc-300 hover:text-white inline-flex items-center justify-center transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {canNativeShare && (
@@ -385,6 +461,68 @@ export const ShareDoomsdayCTA: React.FC<ShareDoomsdayCTAProps> = ({
           </div>
         </div>
       </div>
+      {/* Live 9:16 Story Card Preview Modal */}
+      <AnimatePresence>
+        {previewUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={closePreview}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="9:16 Story Card Preview"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-sm w-full rounded-2xl bg-[#111114] border border-white/[0.14] p-4 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono-tech text-[11px] uppercase tracking-wider text-zinc-400">
+                  9:16 Story Card Preview
+                </span>
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  aria-label="Close Story Card preview"
+                  className="p-1 rounded-md hover:bg-white/[0.08] text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="aspect-[9/16] max-h-[68vh] mx-auto rounded-xl overflow-hidden ring-1 ring-white/15 bg-[#062419]">
+                <img
+                  src={previewUrl}
+                  alt="Generated Avengers: Doomsday 9:16 Story Card"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!previewBlob) return;
+                    await copyToClipboard(getShareUrl());
+                    downloadStoryBlob(previewBlob);
+                    showToast('9:16 Story card saved & link copied.');
+                    closePreview();
+                  }}
+                  className="flex-1 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#04110B] text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <ImageDown className="w-4 h-4" />
+                  Save PNG &amp; Copy Link
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };
