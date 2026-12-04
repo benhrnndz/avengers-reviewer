@@ -1,4 +1,4 @@
-const RELEASE_DATE = new Date('2026-12-18T00:00:00');
+import { computeDoomsdayCountdown } from './countdown';
 
 export interface StoryCardReadiness {
   watchedCount: number;
@@ -202,14 +202,11 @@ export async function generateDoomsdayStoryCard(
   ctx.lineTo(W / 2 + 72, 888);
   ctx.stroke();
 
-  // 5. Understated live countdown
-  const now = new Date();
-  const diffMs = RELEASE_DATE.getTime() - now.getTime();
-  const daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-  const countdownText =
-    daysLeft > 0
-      ? `${daysLeft} ${daysLeft === 1 ? 'DAY' : 'DAYS'} TO DOOMSDAY`
-      : 'NOW IN THEATERS';
+  // 5. Understated live countdown (unified with Hero EST release target)
+  const countdown = computeDoomsdayCountdown();
+  const countdownText = countdown.isReleased
+    ? 'NOW IN THEATERS'
+    : `${countdown.days} ${countdown.days === 1 ? 'DAY' : 'DAYS'} TO DOOMSDAY`;
 
   ctx.font = '500 23px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillStyle = '#7AD4B0';
