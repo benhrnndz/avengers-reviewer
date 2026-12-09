@@ -2,8 +2,44 @@ import { DoomsdayTrailer, PostCreditsScene } from '../types';
 
 export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   {
-    id: 'doomsday-international-teaser',
+    id: 'doomsday-clip-trust-issues',
     order: 1,
+    label: 'Official Clip',
+    title: 'Avengers: Doomsday — Official Clip: “We’ve Got Trust Issues”',
+    channel: 'Marvel Entertainment',
+    videoId: 'qfp8ZMglYvQ',
+    thumbnail: '/trailers/doomsday-clip-trust-issues.jpg',
+    description:
+      'Official scene clip spotlighting the uneasy, high-tension alliance as heroes from Earth-616, Earth-828, and the X-Men universe are forced to work together against Doctor Doom.',
+    highlights: ['Official Film Clip', 'Avengers × X-Men × F4', 'Uneasy Alliance'],
+  },
+  {
+    id: 'doomsday-clip-thor-steve',
+    order: 2,
+    label: 'Official Clip',
+    title: 'Avengers: Doomsday — Official Clip: “Thor & Steve”',
+    channel: 'Marvel Entertainment',
+    videoId: 'Grd_L0JjeOk',
+    thumbnail: '/trailers/doomsday-clip-thor-steve.jpg',
+    description:
+      '“Still worthy.” Chris Hemsworth’s Thor and Chris Evans’s Steve Rogers share a tense, emotional reunion aboard the Fantastic Four’s ship — with Steve summoning Mjolnir to prove it’s really him.',
+    highlights: ['Official Film Clip', 'Steve Summons Mjolnir', 'Thor & Steve Reunion'],
+  },
+  {
+    id: 'doomsday-spot-never-ready',
+    order: 3,
+    label: '60s TV Spot',
+    title: 'Avengers: Doomsday — “You Will Never Be Ready”',
+    channel: 'Marvel Entertainment',
+    videoId: 'iUmHyeNfcXo',
+    thumbnail: '/trailers/doomsday-spot-never-ready.jpg',
+    description:
+      'Extended 60-second theatrical countdown spot featuring brand-new battle footage, Thor confronting Doctor Doom, and converging multiverse armies ahead of December 18.',
+    highlights: ['New 60s Official Spot', 'Thor vs. Doctor Doom', 'In Theaters Dec 18'],
+  },
+  {
+    id: 'doomsday-international-teaser',
+    order: 4,
     label: 'International Teaser',
     title: 'Avengers: Doomsday — International Teaser (“Kneel Before Doom”)',
     channel: 'Marvel Korea (Official)',
@@ -15,7 +51,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-final-trailer',
-    order: 2,
+    order: 5,
     label: 'Final Trailer',
     title: 'Avengers: Doomsday — Final Trailer',
     channel: 'Marvel Entertainment',
@@ -27,7 +63,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-official-trailer',
-    order: 3,
+    order: 6,
     label: 'Official Trailer',
     title: 'Avengers: Doomsday — Official Theatrical Trailer',
     channel: 'Marvel Entertainment',
@@ -39,7 +75,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-special-look',
-    order: 4,
+    order: 7,
     label: 'Special Look',
     title: 'Avengers: Doomsday — Special Look',
     channel: 'Marvel Entertainment',
@@ -51,7 +87,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-steve-rogers',
-    order: 5,
+    order: 8,
     label: 'Character Teaser',
     title: 'Steve Rogers Will Return — Avengers: Doomsday',
     channel: 'Marvel Entertainment',
@@ -63,7 +99,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-thor-odinson',
-    order: 6,
+    order: 9,
     label: 'Character Teaser',
     title: 'Thor Odinson Will Return — Avengers: Doomsday',
     channel: 'Marvel Entertainment',
@@ -75,7 +111,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-xmen',
-    order: 7,
+    order: 10,
     label: 'Faction Teaser',
     title: 'The X-Men Will Return — Avengers: Doomsday',
     channel: 'Marvel Entertainment',
@@ -87,7 +123,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-wakanda-f4',
-    order: 8,
+    order: 11,
     label: 'Faction Teaser',
     title: 'Wakanda & The Fantastic Four — Avengers: Doomsday',
     channel: 'Marvel Entertainment',
@@ -99,7 +135,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-the-return',
-    order: 9,
+    order: 12,
     label: 'Official Footage',
     title: 'Avengers: Doomsday — “The Return”',
     channel: 'Marvel Entertainment',
@@ -111,7 +147,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-december-18',
-    order: 10,
+    order: 13,
     label: 'Teaser Spot',
     title: 'Avengers: Doomsday — In Theaters December 18',
     channel: 'Marvel Entertainment',
@@ -123,7 +159,7 @@ export const DOOMSDAY_TRAILERS: DoomsdayTrailer[] = [
   },
   {
     id: 'doomsday-countdown-disneyplus',
-    order: 11,
+    order: 14,
     label: 'Official Recap Promo',
     title: 'Countdown to Avengers: Doomsday — Every Moment on Disney+',
     channel: 'Marvel Entertainment',
